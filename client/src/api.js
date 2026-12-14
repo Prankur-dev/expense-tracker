@@ -1,9 +1,66 @@
-/**
- * Helper functions for talking to our Express backend API.
- * Vite proxies '/api/...' to http://localhost:4000 during development.
- */
+const TOKEN_KEY = 'expenseflow-token';
 
-export async function fetchTransactions(filters = {}) {
+export function getSavedToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function saveToken(token) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+/**
+ * Shared fetch wrapper that automatically attaches the user's JWT token
+ * and converts non-2xx responses into readable Error objects.
+ */
+async function request(path, options = {}) {
+  const token = getSavedToken();
+  const headers = { ...(options.headers || {}) };
+
+  if (options.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(path, { ...options, headers });
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error(data.error || 'Request failed.');
+    err.status = response.status;
+    throw err;
+  }
+  return data;
+}
+
+export function registerUser(payload) {
+  return request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginUser(payload) {
+  return request('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchCurrentUser() {
+  return request('/api/auth/me');
+}
+
+export function fetchTransactions(filters = {}) {
   const params = new URLSearchParams();
   if (filters.type && filters.type !== 'all') {
     params.set('type', filters.type);
@@ -11,42 +68,23 @@ export async function fetchTransactions(filters = {}) {
   if (filters.category && filters.category !== 'all') {
     params.set('category', filters.category);
   }
-
   const query = params.toString();
-  const response = await fetch(`/api/transactions${query ? `?${query}` : ''}`);
-  if (!response.ok) {
-    throw new Error('Failed to load transactions.');
-  }
-  return response.json();
+  return request(`/api/transactions${query ? `?${query}` : ''}`);
 }
 
-export async function fetchSummary() {
-  const response = await fetch('/api/summary');
-  if (!response.ok) {
-    throw new Error('Failed to load summary.');
-  }
-  return response.json();
+export function fetchSummary() {
+  return request('/api/summary');
 }
 
-export async function createTransaction(payload) {
-  const response = await fetch('/api/transactions', {
+export function createTransaction(payload) {
+  return request('/api/transactions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || 'Failed to add transaction.');
-  }
-  return data;
 }
 
-export async function deleteTransaction(id) {
-  const response = await fetch(`/api/transactions/${id}`, {
+export function deleteTransaction(id) {
+  return request(`/api/transactions/${id}`, {
     method: 'DELETE',
   });
-  if (!response.ok) {
-    throw new Error('Failed to delete transaction.');
-  }
 }

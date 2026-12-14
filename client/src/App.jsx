@@ -1,17 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  clearToken,
   createTransaction,
   deleteTransaction,
+  fetchCurrentUser,
   fetchSummary,
   fetchTransactions,
+  getSavedToken,
+  saveToken,
 } from './api.js';
 import SummaryCards from './components/SummaryCards.jsx';
 import TransactionForm from './components/TransactionForm.jsx';
 import CategoryBreakdown from './components/CategoryBreakdown.jsx';
 import TransactionList from './components/TransactionList.jsx';
-import { MoonIcon, SunIcon, WalletIcon } from './components/Icons.jsx';
+import AuthForm from './components/AuthForm.jsx';
+import { LogOutIcon, MoonIcon, SunIcon, WalletIcon } from './components/Icons.jsx';
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(() => Boolean(getSavedToken()));
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState({
     totalIncome: 0,
@@ -20,7 +27,7 @@ export default function App() {
     byCategory: [],
   });
   const [filters, setFilters] = useState({ type: 'all', category: 'all' });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [theme, setTheme] = useState(
     () => localStorage.getItem('expenseflow-theme') || 'dark'
@@ -31,7 +38,32 @@ export default function App() {
     localStorage.setItem('expenseflow-theme', theme);
   }, [theme]);
 
+  // On page load, verify any saved JWT token with /api/auth/me
+  useEffect(() => {
+    if (!getSavedToken()) {
+      setAuthChecking(false);
+      return;
+    }
+
+    fetchCurrentUser()
+      .then((data) => setUser(data.user))
+      .catch(() => {
+        clearToken();
+        setUser(null);
+      })
+      .finally(() => setAuthChecking(false));
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    clearToken();
+    setUser(null);
+    setTransactions([]);
+    setSummary({ totalIncome: 0, totalExpense: 0, balance: 0, byCategory: [] });
+    setError('');
+  }, []);
+
   const loadDashboard = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
     setError('');
     try {
@@ -42,15 +74,24 @@ export default function App() {
       setTransactions(txList);
       setSummary(summaryData);
     } catch (err) {
+      if (err.status === 401) {
+        handleLogout();
+        return;
+      }
       setError(err.message || 'Could not reach the backend server.');
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters, user, handleLogout]);
 
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  function handleAuthenticated({ token, user: nextUser }) {
+    saveToken(token);
+    setUser(nextUser);
+  }
 
   async function handleAdd(payload) {
     await createTransaction(payload);
@@ -63,8 +104,38 @@ export default function App() {
       await deleteTransaction(id);
       await loadDashboard();
     } catch (err) {
+      if (err.status === 401) {
+        handleLogout();
+        return;
+      }
       setError(err.message || 'Could not delete transaction.');
     }
+  }
+
+  if (authChecking) {
+    return (
+      <div className="auth-shell">
+        <div className="empty-state">Checking your session...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="container">
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          >
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+        </div>
+        <AuthForm onAuthenticated={handleAuthenticated} />
+      </div>
+    );
   }
 
   return (
@@ -76,7 +147,7 @@ export default function App() {
           </div>
           <div>
             <h1>ExpenseFlow</h1>
-            <p>Personal Finance &amp; Budget Dashboard</p>
+            <p>Welcome back, {user.name}</p>
           </div>
         </div>
 
@@ -92,6 +163,14 @@ export default function App() {
           >
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
             {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={handleLogout}
+          >
+            <LogOutIcon />
+            Log Out
           </button>
         </div>
       </header>

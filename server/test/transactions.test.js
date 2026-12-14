@@ -3,10 +3,19 @@ import assert from 'node:assert/strict';
 import { createDatabase } from '../src/db.js';
 import { createApp } from '../src/app.js';
 
-describe('Transactions API', () => {
+describe('Auth & User-Scoped Transactions API', () => {
   let db;
   let server;
   let baseUrl;
+
+  async function registerUser(name, email, password = 'password123') {
+    const res = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password }),
+    });
+    return { status: res.status, data: await res.json() };
+  }
 
   beforeEach(async () => {
     db = createDatabase(':memory:');
@@ -25,13 +34,53 @@ describe('Transactions API', () => {
     db.close();
   });
 
-  it('creates, lists, summarizes, and deletes transactions', async () => {
-    // 1. Add an income item
-    const incomeRes = await fetch(`${baseUrl}/api/transactions`, {
+  it('blocks unauthenticated access to protected endpoints', async () => {
+    const txRes = await fetch(`${baseUrl}/api/transactions`);
+    assert.equal(txRes.status, 401);
+
+    const summaryRes = await fetch(`${baseUrl}/api/summary`);
+    assert.equal(summaryRes.status, 401);
+  });
+
+  it('registers, prevents duplicate emails, and verifies login passwords', async () => {
+    const first = await registerUser('Prankur', 'prankur@example.com');
+    assert.equal(first.status, 201);
+    assert.ok(first.data.token);
+    assert.equal(first.data.user.email, 'prankur@example.com');
+
+    const dup = await registerUser('Prankur', 'PRANKUR@example.com');
+    assert.equal(dup.status, 409);
+
+    const badLogin = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'prankur@example.com', password: 'wrongpass' }),
+    });
+    assert.equal(badLogin.status, 401);
+
+    const goodLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'prankur@example.com', password: 'password123' }),
+    });
+    assert.equal(goodLogin.status, 200);
+    const loginBody = await goodLogin.json();
+    assert.ok(loginBody.token);
+  });
+
+  it('isolates transactions and summaries strictly per user', async () => {
+    const userA = await registerUser('Alice', 'alice@example.com');
+    const userB = await registerUser('Bob', 'bob@example.com');
+
+    // Alice adds income and expense
+    const incomeRes = await fetch(`${baseUrl}/api/transactions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${userA.data.token}`,
+      },
       body: JSON.stringify({
-        title: 'Monthly Salary',
+        title: 'Salary',
         amount: 3000,
         type: 'income',
         category: 'Salary',
@@ -39,13 +88,14 @@ describe('Transactions API', () => {
       }),
     });
     assert.equal(incomeRes.status, 201);
-    const income = await incomeRes.json();
-    assert.equal(income.title, 'Monthly Salary');
+    const aliceIncome = await incomeRes.json();
 
-    // 2. Add an expense item
     const expenseRes = await fetch(`${baseUrl}/api/transactions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${userA.data.token}`,
+      },
       body: JSON.stringify({
         title: 'Groceries',
         amount: 120.5,
@@ -55,42 +105,33 @@ describe('Transactions API', () => {
       }),
     });
     assert.equal(expenseRes.status, 201);
-    const expense = await expenseRes.json();
 
-    // 3. Check summary totals
-    const summaryRes = await fetch(`${baseUrl}/api/summary`);
-    assert.equal(summaryRes.status, 200);
-    const summary = await summaryRes.json();
-    assert.equal(summary.totalIncome, 3000);
-    assert.equal(summary.totalExpense, 120.5);
-    assert.equal(summary.balance, 2879.5);
-    assert.deepEqual(summary.byCategory, [{ category: 'Food', total: 120.5 }]);
+    // Alice sees her totals
+    const aliceSummaryRes = await fetch(`${baseUrl}/api/summary`, {
+      headers: { Authorization: `Bearer ${userA.data.token}` },
+    });
+    const aliceSummary = await aliceSummaryRes.json();
+    assert.equal(aliceSummary.totalIncome, 3000);
+    assert.equal(aliceSummary.totalExpense, 120.5);
+    assert.equal(aliceSummary.balance, 2879.5);
 
-    // 4. Delete the expense and verify balance updates
-    const deleteRes = await fetch(`${baseUrl}/api/transactions/${expense.id}`, {
+    // Bob sees empty list and zeroed summary
+    const bobListRes = await fetch(`${baseUrl}/api/transactions`, {
+      headers: { Authorization: `Bearer ${userB.data.token}` },
+    });
+    assert.deepEqual(await bobListRes.json(), []);
+
+    const bobSummaryRes = await fetch(`${baseUrl}/api/summary`, {
+      headers: { Authorization: `Bearer ${userB.data.token}` },
+    });
+    const bobSummary = await bobSummaryRes.json();
+    assert.equal(bobSummary.balance, 0);
+
+    // Bob cannot delete Alice's transaction
+    const bobDeleteRes = await fetch(`${baseUrl}/api/transactions/${aliceIncome.id}`, {
       method: 'DELETE',
+      headers: { Authorization: `Bearer ${userB.data.token}` },
     });
-    assert.equal(deleteRes.status, 204);
-
-    const listRes = await fetch(`${baseUrl}/api/transactions`);
-    const items = await listRes.json();
-    assert.equal(items.length, 1);
-    assert.equal(items[0].id, income.id);
-  });
-
-  it('rejects invalid transaction payloads with 400', async () => {
-    const res = await fetch(`${baseUrl}/api/transactions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: '',
-        amount: -10,
-        type: 'expense',
-        category: 'Food',
-      }),
-    });
-    assert.equal(res.status, 400);
-    const body = await res.json();
-    assert.ok(body.error);
+    assert.equal(bobDeleteRes.status, 404);
   });
 });

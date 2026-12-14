@@ -746,3 +746,43 @@ body {
   padding: 2.25rem 0.75rem;
   font-size: 0.9rem;
 }
+
+/* Auth Screen */
+.auth-shell {
+  min-height: calc(100vh - 6rem);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 0;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 1.75rem;
+}
+
+.auth-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 1.35rem;
+}
+
+.auth-header .brand-logo {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 0.8rem;
+}
+
+.auth-header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.auth-header p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
