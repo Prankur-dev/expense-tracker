@@ -1,5 +1,5 @@
 :root {
-  --bg: #fc5ca1;
+  --bg: #e3e4cf;
   --bg-glow-1: rgba(16, 185, 129, 0.11);
   --bg-glow-2: rgba(99, 102, 241, 0.11);
   --surface: rgba(255, 255, 255, 0.92);
@@ -785,4 +785,503 @@ body {
   margin: 0.35rem 0 0;
   color: var(--muted);
   font-size: 0.88rem;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.1rem 0 0.85rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.demo-btn {
+  width: 100%;
+}
+
+/* Month Selector Bar */
+.month-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 0.2rem 0.3rem;
+}
+
+.month-nav-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  padding: 0.28rem;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.month-nav-btn:hover {
+  color: var(--text);
+  background: var(--primary-soft);
+}
+
+.month-input {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.2rem 0.25rem;
+  outline: none;
+}
+
+.month-all-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.28rem 0.55rem;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.month-all-btn.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* Notices, Editing, Checkboxes & Recurring Badges */
+.notice-banner {
+  background: var(--income-bg);
+  color: var(--income);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.editing-card {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft), var(--shadow);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-row input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.tx-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.recurring-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.tx-note {
+  color: var(--muted);
+  font-style: italic;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.btn-icon-muted {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 0.42rem;
+  border-radius: 9px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-icon-muted:hover {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* Monthly Budgets */
+.budget-form {
+  display: grid;
+  grid-template-columns: 1fr 110px auto;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.budget-form select,
+.budget-form input {
+  width: 100%;
+  padding: 0.48rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  background: var(--surface-subtle);
+  color: var(--text);
+  outline: none;
+}
+
+.budget-form .input-prefix-wrap input {
+  padding-left: 1.65rem;
+}
+
+.budget-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.budget-right {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.budget-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+.budget-badge.ok {
+  background: var(--income-bg);
+  color: var(--income);
+}
+
+.budget-badge.warning {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+
+.budget-badge.exceeded {
+  background: var(--expense-bg);
+  color: var(--expense);
+}
+
+.budget-fill-ok {
+  background: var(--income);
+}
+
+.budget-fill-warning {
+  background: #f59e0b;
+}
+
+.budget-fill-exceeded {
+  background: var(--expense);
+}
+
+.budget-sub {
+  margin-top: 0.25rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+/* 6-Month Cashflow Trend Chart */
+.trend-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.trend-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.trend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.trend-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.trend-bars {
+  height: 118px;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 0.25rem 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.trend-bar {
+  width: 16px;
+  border-radius: 6px 6px 2px 2px;
+  transition: height 0.35s ease, opacity 0.15s ease;
+}
+
+.trend-bar:hover {
+  opacity: 0.85;
+}
+
+.trend-bar.income {
+  background: linear-gradient(180deg, #34d399, #059669);
+}
+
+.trend-bar.expense {
+  background: linear-gradient(180deg, #fb7185, #e11d48);
+}
+
+.trend-label {
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.trend-net {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* Savings Goals */
+.budget-badge.neutral {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.goal-form {
+  display: grid;
+  grid-template-columns: 1.4fr 110px 135px auto;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 680px) {
+  .goal-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.goal-form input {
+  width: 100%;
+  padding: 0.48rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  background: var(--surface-subtle);
+  color: var(--text);
+  outline: none;
+}
+
+.goal-form .input-prefix-wrap input {
+  padding-left: 1.65rem;
+}
+
+.goal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.85rem;
+}
+
+.goal-card {
+  padding: 0.9rem;
+  border-radius: 13px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.goal-deadline {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.goal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
+.goal-contribute {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.goal-contribute input {
+  width: 64px;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.goal-contribute .btn-secondary {
+  padding: 0.32rem 0.6rem;
+  font-size: 0.76rem;
+}
+
+/* User Name Pill, Profile Modal, Forgot Link & Insights Strip */
+.user-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.32rem 0.75rem 0.32rem 0.38rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.user-pill-btn:hover {
+  border-color: var(--primary);
+}
+
+.user-avatar-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.auth-link-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.35rem 0 0.85rem;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 1.5rem;
+}
+
+.insights-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.insight-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.insight-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.insight-chip.income strong {
+  color: var(--income);
+}
+
+.insight-chip.expense strong {
+  color: var(--expense);
+}
+
+.insight-chip.warning strong {
+  color: #f59e0b;
 }

@@ -1,17 +1,41 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CATEGORIES, getCategoryMeta } from '../constants.js';
 import { PlusIcon } from './Icons.jsx';
 
 const getToday = () => new Date().toISOString().slice(0, 10);
 
-export default function TransactionForm({ onAdd }) {
+export default function TransactionForm({
+  onSave,
+  editingTransaction,
+  onCancelEdit,
+}) {
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [type, setType] = useState('expense');
   const [category, setCategory] = useState('Food');
   const [date, setDate] = useState(getToday());
+  const [notes, setNotes] = useState('');
+  const [isRecurring, setIsRecurring] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    if (editingTransaction) {
+      setTitle(editingTransaction.title);
+      setAmount(String(editingTransaction.amount));
+      setType(editingTransaction.type);
+      setCategory(editingTransaction.category);
+      setDate(editingTransaction.date);
+      setNotes(editingTransaction.notes || '');
+      setIsRecurring(Boolean(editingTransaction.isRecurring));
+      setFormError('');
+    } else {
+      setTitle('');
+      setAmount('');
+      setNotes('');
+      setIsRecurring(false);
+    }
+  }, [editingTransaction]);
 
   function handleTypeSwitch(nextType) {
     setType(nextType);
@@ -38,15 +62,25 @@ export default function TransactionForm({ onAdd }) {
 
     setSubmitting(true);
     try {
-      await onAdd({
-        title: title.trim(),
-        amount: parsedAmount,
-        type,
-        category,
-        date,
-      });
-      setTitle('');
-      setAmount('');
+      await onSave(
+        {
+          title: title.trim(),
+          amount: parsedAmount,
+          type,
+          category,
+          date,
+          notes: notes.trim(),
+          isRecurring,
+        },
+        editingTransaction?.id
+      );
+
+      if (!editingTransaction) {
+        setTitle('');
+        setAmount('');
+        setNotes('');
+        setIsRecurring(false);
+      }
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -55,8 +89,18 @@ export default function TransactionForm({ onAdd }) {
   }
 
   return (
-    <div className="card">
-      <h2 className="card-title">New Transaction</h2>
+    <div className={`card ${editingTransaction ? 'editing-card' : ''}`}>
+      <div className="toolbar" style={{ marginBottom: '0.85rem' }}>
+        <h2 className="card-title" style={{ margin: 0 }}>
+          {editingTransaction ? 'Edit Transaction' : 'New Transaction'}
+        </h2>
+        {editingTransaction && (
+          <button type="button" className="btn btn-secondary" onClick={onCancelEdit}>
+            Cancel
+          </button>
+        )}
+      </div>
+
       {formError && <div className="error-banner">{formError}</div>}
 
       <div className="segmented" role="group" aria-label="Transaction type">
@@ -90,15 +134,15 @@ export default function TransactionForm({ onAdd }) {
 
         <div className="form-row">
           <div className="form-group">
-            <label htmlFor="tx-amount">Amount</label>
+            <label htmlFor="tx-amount">Amount (INR)</label>
             <div className="input-prefix-wrap">
-              <span className="input-prefix">$</span>
+              <span className="input-prefix">₹</span>
               <input
                 id="tx-amount"
                 type="number"
                 step="0.01"
                 min="0.01"
-                placeholder="25.00"
+                placeholder="500.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
@@ -138,13 +182,36 @@ export default function TransactionForm({ onAdd }) {
           </div>
         </div>
 
+        <div className="form-group">
+          <label htmlFor="tx-notes">Notes (optional)</label>
+          <input
+            id="tx-notes"
+            type="text"
+            maxLength={250}
+            placeholder="Add context (e.g., split with roommate)"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </div>
+
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={isRecurring}
+            onChange={(e) => setIsRecurring(e.target.checked)}
+          />
+          <span>Recurring monthly entry (rent, salary, bills)</span>
+        </label>
+
         <button className="btn btn-primary" type="submit" disabled={submitting}>
           <PlusIcon />
           {submitting
             ? 'Saving...'
-            : type === 'income'
-              ? 'Add Income'
-              : 'Add Expense'}
+            : editingTransaction
+              ? 'Save Changes'
+              : type === 'income'
+                ? 'Add Income'
+                : 'Add Expense'}
         </button>
       </form>
     </div>

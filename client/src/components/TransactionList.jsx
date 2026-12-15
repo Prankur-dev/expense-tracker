@@ -1,13 +1,31 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { CATEGORIES, formatCurrency, getCategoryMeta } from '../constants.js';
-import { DownloadIcon, SearchIcon, TrashIcon } from './Icons.jsx';
+import { parseTransactionsCsv } from '../csv.js';
+import {
+  DownloadIcon,
+  EditIcon,
+  RepeatIcon,
+  SearchIcon,
+  TrashIcon,
+  UploadIcon,
+} from './Icons.jsx';
 
 function exportToCsv(transactions) {
-  const header = ['Date', 'Title', 'Type', 'Category', 'Amount'];
-  const escapeCell = (value) => `"${String(value).replace(/"/g, '""')}"`;
+  const header = ['Date', 'Title', 'Type', 'Category', 'Amount', 'Recurring', 'Notes'];
+  const escapeCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
 
   const rows = transactions.map((tx) =>
-    [tx.date, tx.title, tx.type, tx.category, tx.amount].map(escapeCell).join(',')
+    [
+      tx.date,
+      tx.title,
+      tx.type,
+      tx.category,
+      tx.amount,
+      tx.isRecurring ? 'Yes' : 'No',
+      tx.notes || '',
+    ]
+      .map(escapeCell)
+      .join(',')
   );
 
   const csvContent = [header.join(','), ...rows].join('\n');
@@ -25,11 +43,16 @@ export default function TransactionList({
   transactions,
   filters,
   onFilterChange,
+  onEdit,
   onDelete,
+  onApplyRecurring,
+  onImportCsv,
+  selectedMonth,
   loading,
 }) {
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('newest');
+  const fileInputRef = useRef(null);
 
   const visibleTransactions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -37,7 +60,8 @@ export default function TransactionList({
       ? transactions.filter(
           (tx) =>
             tx.title.toLowerCase().includes(query) ||
-            tx.category.toLowerCase().includes(query)
+            tx.category.toLowerCase().includes(query) ||
+            (tx.notes && tx.notes.toLowerCase().includes(query))
         )
       : transactions;
 
@@ -47,23 +71,67 @@ export default function TransactionList({
     return filtered;
   }, [transactions, search, sortBy]);
 
+  async function handleFileSelect(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const text = await file.text();
+    const parsedRows = parseTransactionsCsv(text);
+    await onImportCsv(parsedRows);
+  }
+
   return (
     <div className="card">
       <div className="toolbar">
         <h2 className="card-title" style={{ margin: 0 }}>
-          Recent Activity
+          Activity
           <span className="count-badge tabular">{visibleTransactions.length}</span>
         </h2>
 
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={visibleTransactions.length === 0}
-          onClick={() => exportToCsv(visibleTransactions)}
-        >
-          <DownloadIcon />
-          Export CSV
-        </button>
+        <div className="toolbar-actions">
+          {selectedMonth !== 'all' && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onApplyRecurring}
+              title="Copy recurring transactions from last month"
+            >
+              <RepeatIcon />
+              Copy Recurring
+            </button>
+          )}
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              handleFileSelect(e).catch((err) => onImportCsv(null, err.message));
+            }}
+          />
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => fileInputRef.current?.click()}
+            title="Import transactions from a CSV file"
+          >
+            <UploadIcon />
+            Import CSV
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={visibleTransactions.length === 0}
+            onClick={() => exportToCsv(visibleTransactions)}
+          >
+            <DownloadIcon />
+            Export CSV
+          </button>
+        </div>
       </div>
 
       <div className="search-row">
@@ -74,7 +142,7 @@ export default function TransactionList({
           <input
             type="search"
             aria-label="Search transactions"
-            placeholder="Search title or category..."
+            placeholder="Search title, category, or note..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -117,7 +185,7 @@ export default function TransactionList({
         <div className="empty-state">Loading transactions...</div>
       ) : visibleTransactions.length === 0 ? (
         <div className="empty-state">
-          No transactions match your search or filter. Add one on the left!
+          No transactions for this filter or month yet. Add one on the left!
         </div>
       ) : (
         <ul className="tx-list">
@@ -138,12 +206,26 @@ export default function TransactionList({
                     {meta.short}
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <div className="tx-title">{tx.title}</div>
+                    <div className="tx-title-row">
+                      <span className="tx-title">{tx.title}</span>
+                      {tx.isRecurring && (
+                        <span className="recurring-pill" title="Recurring monthly">
+                          <RepeatIcon size={11} />
+                          Monthly
+                        </span>
+                      )}
+                    </div>
                     <div className="tx-meta">
                       <span className="color-dot" style={{ background: meta.color }} />
                       <span>{tx.category}</span>
                       <span>·</span>
                       <span>{tx.date}</span>
+                      {tx.notes && (
+                        <>
+                          <span>·</span>
+                          <span className="tx-note">{tx.notes}</span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -153,6 +235,15 @@ export default function TransactionList({
                     {tx.type === 'income' ? '+' : '-'}
                     {formatCurrency(tx.amount)}
                   </span>
+                  <button
+                    type="button"
+                    className="btn-icon-muted"
+                    title="Edit transaction"
+                    aria-label={`Edit ${tx.title}`}
+                    onClick={() => onEdit(tx)}
+                  >
+                    <EditIcon />
+                  </button>
                   <button
                     type="button"
                     className="btn-icon-danger"
